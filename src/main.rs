@@ -4,12 +4,24 @@
 // A basic raytracer...
 
 use std::time::Instant;
+use vec3::{Color, Vec3, write_color};
 
 mod vec3;
+mod ray;
 
 fn main() {
-    let image_width = 256;
-    let image_height = 256;
+    let aspect_ratio = 16.0 / 9.0;
+    let image_width = 400;
+
+    // Calculate image height, ensure its at least 1
+    let image_height = if (image_width as f32 / aspect_ratio) as i32 > 1 {
+        (image_width as f32 / aspect_ratio) as i32
+    } else {
+        1
+    };
+    // Calculate viewport values
+    let viewport_height = 2.0;
+    let viewport_width = viewport_height * (image_width as f64 / image_height as f64);
 
     // Image rendering
     let start_time = Instant::now();
@@ -19,17 +31,14 @@ fn main() {
     println!("225");
 
     for i in 0..image_height {
+        eprintln!("Scanlines remaining: {}", image_height - i);
         for j in 0..image_width {
-            eprintln!("Scanlines remaining: {}", image_height - j);
-            let r = i as f64 / image_height as f64;
-            let g = j as f64 / image_height as f64;
-            let b = 0.0;
-
-            let ir = (255.999 * r) as i32;
-            let ig = (255.999 * g) as i32;
-            let ib = (255.999 * b) as i32;
-
-            println!("{} {} {}", ir, ig, ib);
+            let pixel_color = Color {
+                x: i as f64 / (image_width - 1) as f64,
+                y: j as f64 / (image_width - 1) as f64,
+                z: 0.0,
+            };
+            write_color(&pixel_color);
         }
     }
     let total_time = start_time.elapsed();

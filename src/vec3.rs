@@ -1,15 +1,17 @@
 use std::ops::{Add, Div, Mul, Neg, Sub};
 
+#[derive(Clone, Copy)]
 pub struct Vec3 {
     pub x: f64,
     pub y: f64,
     pub z: f64,
 }
 
-// Color used for diffrent opperations, but also a Vec3
+// Color and Point used for diffrent opperations, but also a Vec3
 pub type Color = Vec3;
+pub type Point3 = Vec3;
 
-fn write_color(pixel_color: &Color) {
+pub fn write_color(pixel_color: &Color) {
     let r = (255.999 * pixel_color.x) as i32;
     let g = (255.999 * pixel_color.y) as i32;
     let b = (255.999 * pixel_color.z) as i32;
@@ -22,16 +24,16 @@ impl Vec3 {
         Vec3 { x, y, z }
     }
 
-    pub fn length(self) -> f64 {
+    pub fn length(&self) -> f64 {
         self.length_squared().sqrt()
     }
 
-    pub fn length_squared(self) -> f64 {
+    pub fn length_squared(&self) -> f64 {
         self.x * self.x + self.y * self.y + self.z * self.z
     }
 
     // Sum of corresponding components
-    pub fn dot(self, e: Vec3) -> f64 {
+    pub fn dot(&self, e: Vec3) -> f64 {
         self.x * e.x + self.y * e.y + self.z * e.y
     }
 
@@ -92,6 +94,17 @@ impl Mul<f64> for Vec3 {
             x: self.x * t,
             y: self.y * t,
             z: self.z * t,
+        }
+    }
+}
+
+impl Mul<Vec3> for f64 {
+    type Output = Vec3;
+    fn mul(self, v: Vec3) -> Vec3 {
+        Vec3 {
+            x: self * v.x,
+            y: self * v.y,
+            z: self * v.z,
         }
     }
 }
