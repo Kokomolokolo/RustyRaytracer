@@ -10,6 +10,6 @@ pub struct HitRecord {
 
 // Every "thing" in the world will inheirit the Hittable trait and will have a hit method.
 pub trait Hittable {
-    fn hit(r: &Ray, ray_tmin: f64, ray_tmax: f64, rec: &HitRecord) -> bool;
+    fn hit(&self, r: &Ray, ray_tmin: f64, ray_tmax: f64, rec: &mut HitRecord) -> bool;
 }
 

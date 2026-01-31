@@ -12,6 +12,7 @@ use crate::vec3::Point3;
 mod ray;
 mod vec3;
 mod hittable;
+mod sphere;
 
 fn main() {
     // Image
@@ -105,8 +106,8 @@ fn ray_color(r: &Ray) -> Color {
 fn hit_shere(center: &Point3, radius: f64, ray: &Ray) -> f64 {
     let oc = *center - *ray.origin();
     let a = ray.direction().length_squared();
-    let h = ray.direction().dot(oc);
-    let c = oc.dot(oc) - radius * radius;
+    let h = ray.direction().dot(&oc);
+    let c = oc.dot(&oc) - radius * radius;
     let discriminant = h*h - a*c;
 
     if discriminant < 0.0 {

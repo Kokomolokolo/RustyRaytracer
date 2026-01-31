@@ -33,7 +33,7 @@ impl Vec3 {
     }
 
     // Sum of corresponding components
-    pub fn dot(&self, e: Vec3) -> f64 {
+    pub fn dot(&self, e: &Vec3) -> f64 {
         self.x * e.x + self.y * e.y + self.z * e.z
     }
 
