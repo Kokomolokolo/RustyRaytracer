@@ -15,12 +15,12 @@ pub fn write_color(pixel_color: &Color) {
     let r = (255.999 * pixel_color.x) as i32;
     let g = (255.999 * pixel_color.y) as i32;
     let b = (255.999 * pixel_color.z) as i32;
-    
+
     println!("{} {} {}", r, g, b)
 }
 
 impl Vec3 {
-    fn new(x: f64, y: f64, z: f64) -> Self {
+    pub fn new(x: f64, y: f64, z: f64) -> Self {
         Vec3 { x, y, z }
     }
 
@@ -34,9 +34,13 @@ impl Vec3 {
 
     // Sum of corresponding components
     pub fn dot(&self, e: Vec3) -> f64 {
-        self.x * e.x + self.y * e.y + self.z * e.y
+        self.x * e.x + self.y * e.y + self.z * e.z
     }
 
+    pub fn normalize(&self) -> Self {
+        let length = self.length();
+        *self / length
+    }
     // TODO: will ich erst noch verstehen, brauche ich auch erst später
     // pub fn cross(self)
 }
@@ -62,7 +66,6 @@ impl Sub for Vec3 {
     }
 }
 
-
 impl Neg for Vec3 {
     type Output = Vec3;
     fn neg(self) -> Vec3 {
@@ -73,7 +76,6 @@ impl Neg for Vec3 {
         }
     }
 }
-
 
 // Dividieren durch f64
 impl Div<f64> for Vec3 {
