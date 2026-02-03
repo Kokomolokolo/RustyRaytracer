@@ -12,6 +12,7 @@ use crate::vec3::Point3;
 mod ray;
 mod vec3;
 mod hittable;
+mod hittable_list;
 mod sphere;
 
 fn main() {
