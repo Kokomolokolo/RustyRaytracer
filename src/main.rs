@@ -46,7 +46,7 @@ fn main() {
             0.5
         ))
     );
-    let camera = Camera::new(800);
+    let camera = Camera::new(1200);
 
     // Buffer in den alle Daten geschrieben werden
     let buffer = Arc::new(Mutex::new(vec![
@@ -114,9 +114,10 @@ pub async fn window_loop(
             for (idx, color) in pixels.iter().enumerate() {
                 // Da ein Pixel aus 4 bytes besteht
                 let start = idx * 4;
-                image.bytes[start] = (color.x * 256.0) as u8;
-                image.bytes[start + 1] = (color.y * 256.0) as u8;
-                image.bytes[start + 2] = (color.z * 256.0) as u8;
+                let scale = 1.0 / SAMPLES_PER_PIXEL as f64;
+                image.bytes[start] = (color.x * scale * 256.0) as u8;
+                image.bytes[start + 1] = (color.y * scale * 256.0) as u8;
+                image.bytes[start + 2] = (color.z * scale * 256.0) as u8;
                 image.bytes[start + 3] = 255;
             }
         }
