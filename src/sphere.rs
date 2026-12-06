@@ -35,7 +35,7 @@ impl Hittable for Sphere {
         if root <= ray_tmin || root >= ray_tmax {
             root = (h+sqrtd) / a;
             if root <= ray_tmin || root >= ray_tmax {
-                return false; // Both not in accapatble range, so not hit
+                return false; // Both not in accapatble range or just not there, so not hit
             }
         }
         rec.t = root;

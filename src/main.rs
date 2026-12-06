@@ -3,10 +3,14 @@
 
 // A basic raytracer...
 
+use core::f64;
 use std::time::Instant;
 use vec3::{Color, Vec3, write_color};
 
+use crate::hittable::{HitRecord, Hittable};
+use crate::hittable_list::HittableList;
 use crate::ray::Ray;
+use crate::sphere::Sphere;
 use crate::vec3::Point3;
 
 mod ray;
@@ -14,6 +18,7 @@ mod vec3;
 mod hittable;
 mod hittable_list;
 mod sphere;
+mod interval;
 
 fn main() {
     // Image
@@ -26,6 +31,22 @@ fn main() {
     } else {
         1
     };
+
+    // World
+    let mut world = HittableList::new();
+    world.add(
+        Box::new(Sphere::new(
+            Point3::new(0.0, -100.5, -1.0), 
+            100.0
+        ))
+    );
+    world.add(
+        Box::new(Sphere::new(
+            Point3::new(0.0, 0.0, -1.0), 
+            0.5
+        ))
+    );
+
 
     // Camera
     let focal_length = 1.0;
@@ -82,7 +103,7 @@ fn main() {
 
             let r = Ray::new(camera_center, ray_dir);
 
-            let color = ray_color(&r);
+            let color = ray_color(&r, &world);
             write_color(&color);
         }
     }
@@ -90,15 +111,19 @@ fn main() {
     eprintln!("Render complete in {} ms.", total_time.as_millis())
 }
 
-fn ray_color(r: &Ray) -> Color {
-    let t = hit_shere(
-        &Point3::new(0.0, 0.0, -1.0),
-        0.5, r
-    );
-    if t > 0.0 {
-        let N = r.at(t) - Vec3::new(0.0, 0.0, -1.0);
-        return 0.5 * Color::new(N.x + 1.0, N.y + 1.0, N.z + 1.0)
+fn ray_color(r: &Ray, world: &dyn Hittable) -> Color {
+    let mut rec = HitRecord {
+        p: Point3::new(0.0, 0.0, 0.0),
+        normal: Point3::new(0.0, 0.0, 0.0),
+        t: 0.0,
+        front_face: false,
+    };
+    
+    if world.hit(r, 0.001, f64::INFINITY, &mut rec) {
+        eprintln!("{:?}", rec.normal);
+        return 0.5 * (rec.normal + Color::new(1.0, 1.0, 1.0));
     }
+
     let unit_direction = r.direction().normalize();
     let a = 0.5*(unit_direction.y +1.0);
     Color::new(1.0, 1.0, 1.0) * (1.0 - a) + Color::new(0.5, 0.7, 1.0) * a

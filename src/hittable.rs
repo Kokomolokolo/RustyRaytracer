@@ -2,6 +2,8 @@
 // --------************---------
 
 use crate::{ray::Ray, vec3::{Point3, Vec3}};
+
+#[derive(Clone, Copy)]
 pub struct HitRecord {
     pub p: Point3, // Point where the ray hits
     pub normal: Vec3, // Normal vec of the point on the hittable
