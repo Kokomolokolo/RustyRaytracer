@@ -4,12 +4,16 @@
 // A basic raytracer...
 
 use core::f64;
+use std::sync::{Arc, Mutex};
 use std::time::Instant;
 use vec3::{Color, Vec3, write_color};
 
-use crate::hittable::{HitRecord, Hittable};
+use macroquad::prelude::*;
+
+use crate::camera::Camera;
 use crate::hittable_list::HittableList;
 use crate::ray::Ray;
+use crate::render::{Buffer, render};
 use crate::sphere::Sphere;
 use crate::vec3::Point3;
 
@@ -19,18 +23,14 @@ mod hittable;
 mod hittable_list;
 mod sphere;
 mod interval;
+mod camera;
+mod render;
+mod commons;
+
+pub const SAMPLES_PER_PIXEL: i32 = 100;
 
 fn main() {
-    // Image
-    let aspect_ratio = 16.0 / 9.0;
-    let image_width = 400;
-
-    // Calculate image height, ensure its at least 1
-    let image_height = if (image_width as f32 / aspect_ratio) as i32 > 1 {
-        (image_width as f32 / aspect_ratio) as i32
-    } else {
-        1
-    };
+    let mut args = std::env::args();
 
     // World
     let mut world = HittableList::new();
@@ -46,87 +46,106 @@ fn main() {
             0.5
         ))
     );
+    let camera = Camera::new(800);
 
+    // Buffer in den alle Daten geschrieben werden
+    let buffer = Arc::new(Mutex::new(vec![
+        Color::new(0.0, 0.0, 0.0);
+        (camera.image_width * camera.image_height) as usize
+    ]));
+    let cam = camera.clone();
 
-    // Camera
-    let focal_length = 1.0;
-    // Calculate viewport values
-    let viewport_height = 2.0;
-    let viewport_width = viewport_height * (image_width as f64 / image_height as f64);
-    let camera_center = Point3 {
-        x: 0.0,
-        y: 0.0,
-        z: 0.0,
-    };
-
-    // Vectors along the horitzontal and vertial viewport edges, Vu and Vv
-    let viewport_v = Vec3 {
-        x: 0.0,
-        y: -viewport_height,
-        z: 0.0,
-    };
-    let viewport_h = Vec3 {
-        x: viewport_width,
-        y: 0.0,
-        z: 0.0,
-    };
-
-    // Pixel deltas
-    let pixel_delta_h = viewport_h / image_width as f64;
-    let pixel_delta_v = viewport_v / image_height as f64;
-
-    // Calculating upper left pixel
-    let viewport_upper_left = camera_center
-        - Vec3 {
-            x: 0.0,
-            y: 0.0,
-            z: focal_length,
-        }
-        - viewport_h / 2.0
-        - viewport_v / 2.0;
-    let pixel00_loc = viewport_upper_left + 0.5 * (pixel_delta_h + pixel_delta_v);
-
-    // Image rendering
-    let start_time = Instant::now();
-
-    println!("P3");
-    println!("{} {}", image_width, image_height);
-    println!("255");
-
-    for j in 0..image_height {
-        eprintln!("Scanlines remaining: {}", image_height - j);
-        for i in 0..image_width {
-            let pixel_center =
-                pixel00_loc + (i as f64 * pixel_delta_h) + (j as f64 * pixel_delta_v);
-
-            let ray_dir = pixel_center - camera_center;
-
-            let r = Ray::new(camera_center, ray_dir);
-
-            let color = ray_color(&r, &world);
-            write_color(&color);
+    if args.any(|a| a == "window") {
+        macroquad::Window::new(
+            "Raytracer",
+            window_loop(buffer, cam.image_width as usize, cam.image_height as usize, cam, world)
+        ); 
+    } else {
+        let buff = buffer.clone();
+        // Das Bild auf einem eigenen Thread rendern
+        let worker = std::thread::spawn(move || {
+            let start_time = Instant::now();
+            render(&camera, &world, buffer);
+            eprintln!("Render complete in {} ms.", start_time.elapsed().as_millis())
+        });
+        // Join wartet bis der thread fertig ist
+        worker.join().unwrap();
+        println!("P3");
+        println!("{} {}", cam.image_width, cam.image_height);
+        println!("255");
+    
+        let pixels = buff.lock().unwrap();
+    
+        for color in pixels.iter() {
+            write_color(color, SAMPLES_PER_PIXEL);
         }
     }
-    let total_time = start_time.elapsed();
-    eprintln!("Render complete in {} ms.", total_time.as_millis())
+
 }
 
-fn ray_color(r: &Ray, world: &dyn Hittable) -> Color {
-    let mut rec = HitRecord {
-        p: Point3::new(0.0, 0.0, 0.0),
-        normal: Point3::new(0.0, 0.0, 0.0),
-        t: 0.0,
-        front_face: false,
-    };
-    
-    if world.hit(r, 0.001, f64::INFINITY, &mut rec) {
-        eprintln!("{:?}", rec.normal);
-        return 0.5 * (rec.normal + Color::new(1.0, 1.0, 1.0));
-    }
+pub async fn window_loop(
+    buffer: Buffer, width: usize, height: usize,
+    camera: Camera,
+    world: HittableList,
+) {
+    let mut image = Image::gen_image_color(width as u16, height as u16, BLACK);
+    let texture = Texture2D::from_image(&image);
+    texture.set_filter(FilterMode::Nearest);
 
-    let unit_direction = r.direction().normalize();
-    let a = 0.5*(unit_direction.y +1.0);
-    Color::new(1.0, 1.0, 1.0) * (1.0 - a) + Color::new(0.5, 0.7, 1.0) * a
+    let buff = buffer.clone();
+
+    // Das Bild auf einem eigenen Thread rendern
+    let worker = std::thread::spawn(move || {
+        let start_time = Instant::now();
+        render(&camera, &world, buffer);
+        eprintln!("Render complete in {} ms.", start_time.elapsed().as_millis())
+    });
+
+    let mut frame_since_update = 0;
+    loop {
+        // Buffer lesen und in bytes umrechnen
+        {
+            frame_since_update = 0;
+            
+            let pixels = {
+                let pixels = buff.lock().unwrap();
+                pixels.clone()
+            };
+            for (idx, color) in pixels.iter().enumerate() {
+                // Da ein Pixel aus 4 bytes besteht
+                let start = idx * 4;
+                image.bytes[start] = (color.x * 256.0) as u8;
+                image.bytes[start + 1] = (color.y * 256.0) as u8;
+                image.bytes[start + 2] = (color.z * 256.0) as u8;
+                image.bytes[start + 3] = 255;
+            }
+        }
+        texture.update(&image);
+
+        clear_background(BLACK);
+
+        let aspect_ratio = width as f32 / height as f32;
+        
+        let mut draw_width = screen_width();
+        let mut draw_height = draw_width / aspect_ratio;
+        
+        if draw_height > screen_height() {
+            draw_height = screen_height();
+            draw_width = draw_height * aspect_ratio;
+        }
+        
+        let x = (screen_width() - draw_width) / 2.0;
+        let y = (screen_height() - draw_height) / 2.0;
+
+
+        draw_texture_ex(&texture, x, y, WHITE, 
+            DrawTextureParams {
+                dest_size: Some(vec2(draw_width, draw_height)),
+                ..Default::default()
+            });
+        frame_since_update += 1;
+        next_frame().await;
+    }
 }
 
 fn hit_shere(center: &Point3, radius: f64, ray: &Ray) -> f64 {

@@ -2,7 +2,7 @@
 use crate::{hittable::{HitRecord, Hittable}, ray::Ray, vec3::{self, Point3, Vec3}};
 
 pub struct HittableList {
-    pub objects: Vec<Box<dyn Hittable>>, // Da nicht bekannt ist wie groß das Objekt ist, wird es via Box auf dem Heap gespeichert.
+    pub objects: Vec<Box<dyn Hittable + Send + Sync>>, // Da nicht bekannt ist wie groß das Objekt ist, wird es via Box auf dem Heap gespeichert.
 }                                        // dyn auch wegen der unbekannten größe, aber sicher implementiert das Objekt hittable.
 
 impl HittableList {
@@ -12,7 +12,7 @@ impl HittableList {
     pub fn clear(&mut self) {
         self.objects.clear();
     }
-    pub fn add(&mut self, object: Box<dyn Hittable>) {
+    pub fn add(&mut self, object: Box<dyn Hittable + Send + Sync>) {
         self.objects.push(object);
     }
 }
