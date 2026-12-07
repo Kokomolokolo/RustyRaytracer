@@ -1,5 +1,7 @@
 use std::ops::{Add, Div, Mul, Neg, Sub};
 
+use crate::commons;
+
 #[derive(Clone, Copy, Debug)]
 pub struct Vec3 {
     pub x: f64,
@@ -17,9 +19,10 @@ pub fn write_color(pixel_color: &Color, samples_per_pixel: i32) {
     let mut b = pixel_color.z;
 
     let scale = 1.0 / samples_per_pixel as f64;
-    r *= scale;
-    g *= scale;
-    b *= scale;
+    // Gamma correctionn
+    r = f64::sqrt(r * scale);
+    g = f64::sqrt(g * scale);
+    b = f64::sqrt(b * scale);
 
     println!("{} {} {}", 
         (256.0 * r.clamp(0.0, 0.999)) as i32, 
@@ -31,6 +34,25 @@ pub fn write_color(pixel_color: &Color, samples_per_pixel: i32) {
 impl Vec3 {
     pub fn new(x: f64, y: f64, z: f64) -> Self {
         Vec3 { x, y, z }
+    }
+
+    pub fn all(num: f64) -> Self {
+        Vec3 { x: num, y: num, z: num }
+    }
+
+    pub fn random() -> Self {
+        Vec3::new(
+            commons::random_double(), 
+            commons::random_double(), 
+            commons::random_double()
+        )
+    }
+    pub fn random_range(min: f64, max: f64) -> Self {
+        Vec3::new(
+            commons::random_double_range(min, max), 
+            commons::random_double_range(min, max), 
+            commons::random_double_range(min, max), 
+        )
     }
 
     pub fn length(&self) -> f64 {
@@ -52,6 +74,19 @@ impl Vec3 {
     }
     // TODO: will ich erst noch verstehen, brauche ich auch erst später
     // pub fn cross(self)
+}
+
+pub fn random_in_unit_sphere() -> Vec3 {
+    loop {
+        let p = Vec3::random_range(-1.0, 1.0);
+        if p.length_squared() >= 1.0 {
+            continue;
+        }
+        return p;
+    }
+}
+pub fn random_unit_vector() -> Vec3 {
+    random_in_unit_sphere().normalize()
 }
 
 impl Add for Vec3 {

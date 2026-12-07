@@ -28,6 +28,7 @@ mod render;
 mod commons;
 
 pub const SAMPLES_PER_PIXEL: i32 = 100;
+pub const MAX_DEPTH: i32 = 50;
 
 fn main() {
     let mut args = std::env::args();
@@ -46,7 +47,7 @@ fn main() {
             0.5
         ))
     );
-    let camera = Camera::new(1200);
+    let camera = Camera::new(800);
 
     // Buffer in den alle Daten geschrieben werden
     let buffer = Arc::new(Mutex::new(vec![

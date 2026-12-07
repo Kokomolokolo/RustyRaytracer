@@ -2,7 +2,7 @@ use std::sync::{Arc, Mutex};
 
 use rayon::iter::{IntoParallelIterator, ParallelIterator};
 
-use crate::{SAMPLES_PER_PIXEL, camera::Camera, hittable::{HitRecord, Hittable}, hittable_list::HittableList, ray::Ray, vec3::{Color, Point3}};
+use crate::{MAX_DEPTH, SAMPLES_PER_PIXEL, camera::Camera, hittable::{HitRecord, Hittable}, hittable_list::HittableList, ray::Ray, vec3::{self, Color, Point3}};
 
 pub type Buffer = Arc<Mutex<Vec<Color>>>;
 
@@ -14,7 +14,7 @@ pub fn render(cam: &Camera, world: &HittableList, buffer: Buffer) {
             for _ in 0..SAMPLES_PER_PIXEL {
                 let r = cam.get_ray(i, j);
     
-                pixel_color = ray_color(&r, world) + pixel_color;
+                pixel_color = ray_color(&r, world, MAX_DEPTH) + pixel_color;
             }
 
             row.push(pixel_color);
@@ -27,7 +27,11 @@ pub fn render(cam: &Camera, world: &HittableList, buffer: Buffer) {
 }
 
 
-fn ray_color(r: &Ray, world: &dyn Hittable) -> Color {
+fn ray_color(r: &Ray, world: &dyn Hittable, depth: i32) -> Color {
+    if depth <= 0 {
+        return Color::new(0.0, 0.0, 0.0);
+    }
+    
     let mut rec = HitRecord {
         p: Point3::new(0.0, 0.0, 0.0),
         normal: Point3::new(0.0, 0.0, 0.0),
@@ -36,8 +40,8 @@ fn ray_color(r: &Ray, world: &dyn Hittable) -> Color {
     };
     
     if world.hit(r, 0.001, f64::INFINITY, &mut rec) {
-        //eprintln!("{:?}", rec.normal);
-        return 0.5 * (rec.normal + Color::new(1.0, 1.0, 1.0));
+        let direction = rec.normal + vec3::random_unit_vector();
+        return 0.5 * ray_color(&Ray::new(rec.p, direction), world, depth - 1);
     }
 
     let unit_direction = r.direction().normalize();
